@@ -1,0 +1,36 @@
+:root {
+  --map-height: calc(100vh - 150px);
+}
+
+body {
+  background: #bcbcc9;
+}
+
+#map {
+  height: var(--map-height);
+  min-height: 420px;
+  border-radius: 10px;
+}
+
+.list-group-item .meta {
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+.badge-sev-LOW {
+  background: #e9ecef;
+  color: #212529;
+}
+.badge-sev-MEDIUM {
+  background: #cff4fc;
+  color: #055160;
+}
+.badge-sev-HIGH {
+  background: #fff3cd;
+  color: #664d03;
+}
+.badge-sev-CRITICAL {
+  background: #f8d7da;
+  color: #842029;
+}
+

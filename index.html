@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Traffic Management System (LAN)</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
+      <div class="container-fluid">
+        <a class="navbar-brand fw-semibold" href="#">Traffic Management System</a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#nav"
+          aria-controls="nav"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link" data-route="auth" href="#" id="navAuth">Sign in</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" data-route="report" href="#">Report Accident</a>
+            </li>
+            <li class="nav-item"><a class="nav-link" data-route="incidents" href="#">Incidents</a></li>
+            <li class="nav-item"><a class="nav-link" data-route="ambulance" href="#">Ambulance</a></li>
+            <li class="nav-item"><a class="nav-link" data-route="agencies" href="#">Agencies</a></li>
+            <li class="nav-item">
+              <a class="nav-link" data-route="notifications" href="#">Notifications</a>
+            </li>
+          </ul>
+          <div class="d-flex gap-2 align-items-center">
+            <span class="badge text-bg-secondary" id="statusDb">DB: …</span>
+            <span class="badge text-bg-light border d-none" id="userBadge">Not signed in</span>
+            <button class="btn btn-outline-secondary btn-sm d-none" id="btnLogout" type="button">Logout</button>
+            <button class="btn btn-outline-danger btn-sm" id="btnResetAll" type="button">
+              Reset Demo Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container-fluid py-3">
+      <div class="row g-3">
+        <div class="col-12 col-xl-4">
+          <div class="card shadow-sm">
+            <div class="card-body">
+              <div id="viewHeader" class="d-flex align-items-start justify-content-between gap-3 mb-2">
+                <div>
+                  <h5 class="card-title mb-0" id="viewTitle">Report Accident</h5>
+                  <p class="text-muted small mb-0" id="viewSubtitle">
+                    Click the map to set the accident location, then send SOS.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Report -->
+              <section data-view="report">
+                <form id="formReport" class="vstack gap-2">
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label">Latitude</label>
+                      <input class="form-control" id="reportLat" type="number" step="any" required />
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label">Longitude</label>
+                      <input class="form-control" id="reportLng" type="number" step="any" required />
+                    </div>
+                  </div>
+
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label">Severity</label>
+                      <select class="form-select" id="reportSeverity" required>
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM" selected>Medium</option>
+                        <option value="HIGH">High</option>
+                        <option value="CRITICAL">Critical</option>
+                      </select>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label">People injured (optional)</label>
+                      <input class="form-control" id="reportInjured" type="number" min="0" step="1" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" id="reportDesc" rows="3" placeholder="What happened?"></textarea>
+                  </div>
+
+                  <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-primary" type="submit">Create Incident + Send SOS</button>
+                    <button class="btn btn-outline-secondary" id="btnUseMyLocation" type="button">
+                      Use My Location
+                    </button>
+                  </div>
+
+                  <div class="alert alert-info py-2 small mb-0">
+                    Notifications are stored locally under <strong>Notifications</strong>. To send real SMS/WhatsApp,
+                    connect a backend later.
+                  </div>
+                </form>
+              </section>
+
+              <!-- Auth -->
+              <section data-view="auth" class="d-none">
+                <div class="alert alert-light border small">
+                  This is a <strong>local</strong> login (saved in this browser). For multi-device accounts on LAN, add a
+                  backend later.
+                </div>
+
+                <ul class="nav nav-pills mb-2" role="tablist">
+                  <li class="nav-item" role="presentation">
+                    <button
+                      class="nav-link active"
+                      id="tabSignIn"
+                      data-bs-toggle="pill"
+                      data-bs-target="#paneSignIn"
+                      type="button"
+                      role="tab"
+                    >
+                      Sign in
+                    </button>
+                  </li>
+                  <li class="nav-item" role="presentation">
+                    <button
+                      class="nav-link"
+                      id="tabSignUp"
+                      data-bs-toggle="pill"
+                      data-bs-target="#paneSignUp"
+                      type="button"
+                      role="tab"
+                    >
+                      Sign up
+                    </button>
+                  </li>
+                </ul>
+
+                <div class="tab-content">
+                  <div class="tab-pane fade show active" id="paneSignIn" role="tabpanel" aria-labelledby="tabSignIn">
+                    <form id="formSignIn" class="vstack gap-2">
+                      <div>
+                        <label class="form-label">Username</label>
+                        <input class="form-control" id="signInUsername" autocomplete="username" required />
+                      </div>
+                      <div>
+                        <label class="form-label">Password</label>
+                        <input
+                          class="form-control"
+                          id="signInPassword"
+                          type="password"
+                          autocomplete="current-password"
+                          required
+                        />
+                      </div>
+                      <button class="btn btn-primary" type="submit">Sign in</button>
+                      <div class="text-muted small" id="authHint">
+                        Tip: create a user in <strong>Sign up</strong> first.
+                      </div>
+                    </form>
+                  </div>
+
+                  <div class="tab-pane fade" id="paneSignUp" role="tabpanel" aria-labelledby="tabSignUp">
+                    <form id="formSignUp" class="vstack gap-2">
+                      <div class="row g-2">
+                        <div class="col-6">
+                          <label class="form-label">Display name</label>
+                          <input class="form-control" id="signUpName" required placeholder="e.g., Control Room" />
+                        </div>
+                        <div class="col-6">
+                          <label class="form-label">Role</label>
+                          <select class="form-select" id="signUpRole" required>
+                            <option value="DISPATCHER" selected>Dispatcher (Admin)</option>
+                            <option value="POLICE">Police</option>
+                            <option value="HIGHWAY">Highway</option>
+                            <option value="HOSPITAL">Hospital</option>
+                            <option value="AMBULANCE">Ambulance Driver</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label class="form-label">Username</label>
+                        <input class="form-control" id="signUpUsername" autocomplete="username" required />
+                      </div>
+                      <div>
+                        <label class="form-label">Password</label>
+                        <input class="form-control" id="signUpPassword" type="password" autocomplete="new-password" required />
+                      </div>
+                      <button class="btn btn-success" type="submit">Create account</button>
+                    </form>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Incidents -->
+              <section data-view="incidents" class="d-none">
+                <div class="d-flex gap-2 mb-2">
+                  <button class="btn btn-outline-primary btn-sm" id="btnRefreshIncidents" type="button">
+                    Refresh
+                  </button>
+                  <button class="btn btn-outline-secondary btn-sm" id="btnCenterOnSelected" type="button" disabled>
+                    Center map on selected
+                  </button>
+                </div>
+                <div class="list-group" id="incidentList"></div>
+              </section>
+
+              <!-- Ambulance -->
+              <section data-view="ambulance" class="d-none">
+                <form id="formAmbulance" class="vstack gap-2">
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label">Current Latitude</label>
+                      <input class="form-control" id="ambuLat" type="number" step="any" required />
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label">Current Longitude</label>
+                      <input class="form-control" id="ambuLng" type="number" step="any" required />
+                    </div>
+                  </div>
+
+                  <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-outline-secondary btn-sm" id="btnAmbuUseMyLocation" type="button">
+                      Use My Location
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" id="btnAmbuCenter" type="button">
+                      Center map on ambulance
+                    </button>
+                  </div>
+
+                  <div>
+                    <label class="form-label">Destination</label>
+                    <select class="form-select" id="ambuDestination" required></select>
+                    <div class="form-text">
+                      Uses OSRM shortest route if internet is available; otherwise shows direct distance.
+                    </div>
+                  </div>
+
+                  <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-success" type="submit">Show Shortest Route</button>
+                    <button class="btn btn-warning" id="btnRequestClearance" type="button">
+                      Request Traffic Clearance (SOS Police)
+                    </button>
+                  </div>
+
+                  <div class="alert alert-light border py-2 small mb-0" id="ambuRouteInfo">Route: —</div>
+                </form>
+              </section>
+
+              <!-- Agencies -->
+              <section data-view="agencies" class="d-none">
+                <form id="formAgency" class="vstack gap-2">
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label">Type</label>
+                      <select class="form-select" id="agencyType" required>
+                        <option value="POLICE">Police Station</option>
+                        <option value="HIGHWAY">National Highway Team</option>
+                        <option value="HOSPITAL">Hospital (Emergency Ward)</option>
+                      </select>
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label">Name</label>
+                      <input class="form-control" id="agencyName" required placeholder="e.g., City Police Station" />
+                    </div>
+                  </div>
+
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label">Latitude</label>
+                      <input class="form-control" id="agencyLat" type="number" step="any" required />
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label">Longitude</label>
+                      <input class="form-control" id="agencyLng" type="number" step="any" required />
+                    </div>
+                  </div>
+
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label">Coverage radius (km)</label>
+                      <input class="form-control" id="agencyRadius" type="number" min="1" step="0.5" required value="15" />
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label">Phone (optional)</label>
+                      <input class="form-control" id="agencyPhone" placeholder="+91xxxxxxxxxx" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="form-label">Email (optional)</label>
+                    <input class="form-control" id="agencyEmail" type="email" placeholder="agency@example.com" />
+                  </div>
+
+                  <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-primary" type="submit">Add Agency</button>
+                    <button class="btn btn-outline-secondary" id="btnAgencyUseMap" type="button">
+                      Use map center
+                    </button>
+                    <button class="btn btn-outline-secondary" id="btnLoadDemoAgencies" type="button">
+                      Load demo agencies
+                    </button>
+                  </div>
+                </form>
+
+                <hr />
+                <div class="d-flex gap-2 mb-2">
+                  <button class="btn btn-outline-primary btn-sm" id="btnRefreshAgencies" type="button">Refresh</button>
+                </div>
+                <div class="list-group" id="agencyList"></div>
+              </section>
+
+              <!-- Notifications -->
+              <section data-view="notifications" class="d-none">
+                <div class="d-flex gap-2 mb-2 flex-wrap">
+                  <button class="btn btn-outline-primary btn-sm" id="btnRefreshNotifications" type="button">
+                    Refresh
+                  </button>
+                  <button class="btn btn-outline-danger btn-sm" id="btnClearNotifications" type="button">
+                    Clear
+                  </button>
+                </div>
+                <div class="list-group" id="notificationList"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-xl-8">
+          <div class="card shadow-sm">
+            <div class="card-body p-2">
+              <div id="map"></div>
+            </div>
+            <div class="card-footer small text-muted d-flex justify-content-between flex-wrap gap-2">
+              <span>Tip: click map to set accident location (Report tab).</span>
+              <span id="mapHint">Map: ready</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+      crossorigin="anonymous"
+    ></script>
+
+    <script src="./db.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
+
